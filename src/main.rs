@@ -5,11 +5,37 @@ use std::process;
 use clap::Parser;
 use terminal_size::{terminal_size, Width};
 
+const AFTER_HELP: &str = "\
+Special characters in <LETTERS> (mutually exclusive):
+  (none)  Pure anagram: exact same letters, excluding the input word itself.
+          If no dictionary word matches, prints all unique permutations.
+
+  ?       Positional wildcard: fixes which slots are wildcards, NOT the
+          positions of the other letters. Each '?' matches any single letter
+          at that exact position; the non-'?' slots must together contain an
+          anagram of the remaining letters.
+            'ice???'  i,c,e (any order) in slots 1-3   (e.g. iceman, ceiler)
+            '?i?c?e'  i,c,e (any order) in slots 2,4,6 (e.g. circle, celiac)
+            'fr?st' and 'st?fr' give identical results.
+
+  *       Non-positional wildcard: each '*' (and any '?' combined with '*')
+          matches any single letter anywhere in the word. All other letters
+          must appear in the word in any positions.
+            'ice***' and '*i*c*e' give identical results.
+
+  -       Letter removal: each '-' removes one letter from the pool and finds
+          all dictionary words formed from any subset at the reduced length.
+            silent-   5-letter subsets of {s,i,l,e,n,t}
+            silent--  4-letter subsets of {s,i,l,e,n,t}
+
+Precedence: '-' overrides '*', which overrides '?'.
+Note: Quote patterns with '?' or '*' (e.g. 'ice???') to avoid shell globbing.";
+
 /// Command-line anagram solver
 #[derive(Parser, Debug)]
-#[command(version, about)]
+#[command(version, about, after_help = AFTER_HELP)]
 struct Args {
-    /// The letters to find anagrams for
+    /// The letters to find anagrams for (supports ?, *, and -; see below)
     letters: String,
 
     /// Path to a custom dictionary file (overrides the system dictionary)
